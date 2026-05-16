@@ -57,7 +57,7 @@ void RendererSDL::draw(const std::vector<float>& samples) {
     SDL_RenderClear(renderer);
 
     if (!samples.empty()) {
-        const int numBars = 64;
+        const int numBars = samples.size();
         if (previousSamples.size() != numBars) {
             previousSamples.assign(numBars, 0.0f);
         }
@@ -65,33 +65,15 @@ void RendererSDL::draw(const std::vector<float>& samples) {
         SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
         
         float barWidthF = static_cast<float>(windowWidth) / numBars;
-        int samplesPerBar = samples.size() / numBars;
-        if (samplesPerBar < 1) samplesPerBar = 1;
 
         for (int i = 0; i < numBars; ++i) {
-            float sum = 0.0f;
-            int startIdx = i * samplesPerBar;
-            int endIdx = startIdx + samplesPerBar;
-            if (endIdx > samples.size()) endIdx = samples.size();
-
-            for (int j = startIdx; j < endIdx; ++j) {
-                float val = samples[j];
-                if (val < 0.0f) val = -val;
-                sum += val;
-            }
+            float targetVal = samples[i];
             
-            float targetVal = 0.0f;
-            if (endIdx > startIdx) {
-                targetVal = sum / (endIdx - startIdx);
-            }
-            
-            targetVal *= 2.5f;
-
             float currentVal = previousSamples[i];
             if (targetVal > currentVal) {
-                currentVal = currentVal + (targetVal - currentVal) * 0.5f;
+                currentVal += (targetVal - currentVal) * 0.8f;
             } else {
-                currentVal = currentVal * 0.85f;
+                currentVal += (targetVal - currentVal) * 0.18f;
             }
             previousSamples[i] = currentVal;
 

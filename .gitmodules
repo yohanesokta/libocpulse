@@ -1,0 +1,3 @@
+[submodule "extern/cava"]
+	path = extern/cava
+	url = https://github.com/karlstav/cava

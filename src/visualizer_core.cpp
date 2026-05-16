@@ -29,16 +29,16 @@ void ocpulse_destroy(OCPulseVisualizer* visualizer) {
 
 VisualizerCore::VisualizerCore(const char* title, int width, int height) {
     renderer = std::make_unique<RendererSDL>(title, width, height);
-    audioCapture = AudioCapture::create();
+    cavaWrapper = std::make_unique<CavaWrapper>();
     
-    if (audioCapture) {
-        audioCapture->setCallback([this](const std::vector<float>& s) { audioCallback(s); });
+    if (cavaWrapper) {
+        cavaWrapper->setCallback([this](const std::vector<float>& s) { audioCallback(s); });
     }
 }
 
 VisualizerCore::~VisualizerCore() {
-    if (audioCapture) {
-        audioCapture->stop();
+    if (cavaWrapper) {
+        cavaWrapper->stop();
     }
 }
 
@@ -47,12 +47,10 @@ int VisualizerCore::run() {
         return -1;
     }
 
-    if (audioCapture) {
-        if (!audioCapture->initialize() || !audioCapture->start()) {
-            std::cerr << "Failed to initialize or start audio capture\n";
+    if (cavaWrapper) {
+        if (!cavaWrapper->start()) {
+            std::cerr << "Failed to start cava\n";
         }
-    } else {
-        std::cerr << "No audio capture backend available\n";
     }
 
     bool running = true;
@@ -71,8 +69,8 @@ int VisualizerCore::run() {
         renderer->draw(renderData);
     }
 
-    if (audioCapture) {
-        audioCapture->stop();
+    if (cavaWrapper) {
+        cavaWrapper->stop();
     }
 
     return 0;

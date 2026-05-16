@@ -14,5 +14,16 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
+include(ExternalProject)
+
+ExternalProject_Add(
+    cava_ext
+    SOURCE_DIR ${CMAKE_SOURCE_DIR}/extern/cava
+    CONFIGURE_COMMAND cd <SOURCE_DIR> && ./autogen.sh && ./configure
+    BUILD_COMMAND cd <SOURCE_DIR> && make
+    INSTALL_COMMAND mkdir -p ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} && cp <SOURCE_DIR>/cava ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/
+    PREFIX ${CMAKE_BINARY_DIR}/cava-prefix
+)
+
 add_subdirectory(src)
 add_subdirectory(examples)
