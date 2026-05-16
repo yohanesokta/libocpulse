@@ -1,57 +1,84 @@
 # ocpulse-visualizer
 
-Sebuah pustaka C++ (Shared Library) dan contoh aplikasi executable untuk menangkap output audio sistem dan merendernya ke dalam bentuk visualisasi dinamis berbasis **SDL2**.
+Sebuah pustaka C/C++ (*Shared Library*) lintas platform untuk menangkap output audio sistem dan merendernya ke dalam bentuk visualisasi dinamis berbasis **SDL2**. 
 
-Mendukung lintas platform:
-- **Linux**: Menggunakan backend PulseAudio (`libpulse-simple`).
-- **Windows**: Menggunakan backend WASAPI Loopback Capture (WinAPI).
+Proyek ini menggunakan **CAVA (Console-based Audio Visualizer for ALSA)** sebagai *engine* utama di balik layar untuk menghasilkan perhitungan FFT (Fast Fourier Transform) dan spektrum audio yang sangat responsif (*realtime*).
 
 ## Kebutuhan Sistem & Instalasi (Development)
 
 ### Linux (Kubuntu/Ubuntu/Debian)
-Untuk melakukan kompilasi di Linux, Anda memerlukan C++ compiler, CMake, dan paket *development* dari SDL2 serta PulseAudio.
-Jalankan perintah berikut pada terminal:
+Proyek ini akan otomatis mem-build CAVA dari *source*. Pastikan Anda menginstall dependensi untuk SDL2 dan CAVA (autotools):
+
 ```bash
 sudo apt update
-sudo apt install build-essential cmake libsdl2-dev libpulse-dev pkg-config
+sudo apt install build-essential cmake libsdl2-dev pkg-config libfftw3-dev libasound2-dev libpulse-dev libiniparser-dev libtool automake autoconf
 ```
 
-### Windows
-Jika Anda melakukan kompilasi secara natif di OS Windows:
-1. Install **Visual Studio** (pilih *workload* "Desktop development with C++").
-2. Install **CMake** dari `cmake.org`.
-3. Install dependensi SDL2. Cara termudah adalah melalui **vcpkg**:
-   ```cmd
-   git clone https://github.com/microsoft/vcpkg.git
-   cd vcpkg
-   bootstrap-vcpkg.bat
-   vcpkg install sdl2:x64-windows
-   ```
-   Lalu panggil CMake dengan opsi toolchain vcpkg (`-DCMAKE_TOOLCHAIN_FILE=...`).
+*(Catatan: Untuk Windows saat ini eksperimental karena CAVA sangat bergantung pada POSIX/Linux).*
 
 ## Cara Build (Kompilasi)
 
-1. Masuk ke direktori utama proyek, lalu buat folder `build`:
+1. Pastikan Anda telah meng-*clone* beserta *submodule* CAVA:
+   ```bash
+   git clone --recursive <URL_REPO_ANDA>
+   ```
+   *(Jika sudah terlanjur clone biasa, jalankan `git submodule update --init --recursive`)*
+2. Masuk ke direktori utama proyek, lalu buat folder `build`:
    ```bash
    mkdir build && cd build
    ```
-2. Konfigurasi menggunakan CMake:
+3. Konfigurasi dan Kompilasi:
    ```bash
    cmake ..
-   ```
-3. Lakukan proses kompilasi:
-   ```bash
    make
    ```
-4. Jalankan program contoh (pastikan ada musik yang sedang diputar di sistem Anda agar visualizer bereaksi):
+4. Jalankan program contoh:
    ```bash
    ./bin/ocpulse-example
    ```
 
-## Integrasi dengan Proyek Lain
+## Cara Pakai / Integrasi di Project Lain
 
-Library ini di-compile menjadi *shared library* (`libocpulse-visualizer.so` di Linux atau `.dll` di Windows).
-Untuk menggunakannya di proyek Anda (misal membuat widget desktop atau panel KDE):
-1. Masukkan direktori `include/` ke *include path* kompilator Anda.
-2. Tambahkan header: `#include "ocpulse_visualizer.h"`.
-3. Tautkan (*link*) program Anda dengan library tersebut (`-locpulse-visualizer`).
+Pustaka ini didesain agar sangat mudah disematkan (di-*embed*) ke dalam project C atau C++ lain (misalnya membuat Widget KDE, Panel UI, dll).
+
+### 1. Persiapan File
+Anda membutuhkan 3 hal dari hasil kompilasi proyek ini:
+- Folder **`include/`** (berisi `ocpulse_visualizer.h`).
+- File library **`libocpulse-visualizer.so`** (di folder `build/lib/`).
+- File executable **`cava`** (di folder `build/bin/`).
+
+### 2. Aturan Penting (CAVA Engine)
+Karena library ini bekerja sebagai *wrapper*, library **membutuhkan executable `cava` untuk berjalan**. 
+Pastikan file executable `cava` diletakkan **persis di sebelah / satu folder** dengan aplikasi akhir buatan Anda. Jika tidak ada di folder lokal, library otomatis akan mencoba mencari instalasi `cava` di sistem OS (via *System PATH*).
+
+### 3. Penulisan Kode di Project Baru Anda
+Cukup sertakan header dan panggil API-nya:
+
+```c
+#include "ocpulse_visualizer.h"
+
+int main() {
+    // 1. Buat visualizer (Judul Jendela, Lebar, Tinggi)
+    OCPulseVisualizer* vis = ocpulse_create("My KDE Widget", 800, 400);
+    if (!vis) return -1;
+
+    // 2. Jalankan (Akan mem-block thread ini hingga jendela ditutup)
+    ocpulse_run(vis);
+
+    // 3. Bersihkan memori
+    ocpulse_destroy(vis);
+    
+    return 0;
+}
+```
+
+### 4. Konfigurasi CMake Project Baru Anda
+Jika project baru Anda menggunakan CMake, cara nge-*link*-nya sangat mudah:
+
+```cmake
+# Tambahkan lokasi folder include
+target_include_directories(my_new_project PRIVATE /path/ke/ocpulse/include)
+
+# Link dengan library .so nya
+target_link_libraries(my_new_project PRIVATE /path/ke/ocpulse/build/lib/libocpulse-visualizer.so)
+```
